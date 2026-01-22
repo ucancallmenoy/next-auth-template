@@ -1,36 +1,179 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Next.js Authentication with NextAuth.js
 
-## Getting Started
+A simple authentication system using Next.js 16.1.4, NextAuth.js, and Prisma ORM (database-agnostic).
 
-First, run the development server:
+## Project Structure
+
+```
+src/
+├── app/
+│   ├── (auth)/
+│   │   ├── layout.tsx
+│   │   ├── login/
+│   │   │   └── page.tsx
+│   │   └── register/
+│   │       └── page.tsx
+│   ├── (dashboard)/
+│   │   ├── layout.tsx
+│   │   └── dashboard/
+│   │       └── page.tsx
+│   ├── api/
+│   │   └── auth/
+│   │       ├── [...nextauth]/
+│   │       │   └── route.ts
+│   │       └── register/
+│   │           └── route.ts
+│   ├── globals.css
+│   ├── layout.tsx
+│   ├── page.tsx
+│   └── providers.tsx
+├── components/
+│   ├── Button.tsx
+│   ├── Card.tsx
+│   ├── FeatureCard.tsx
+│   ├── Header.tsx
+│   └── Input.tsx
+├── lib/
+│   ├── auth.ts
+│   └── prisma.ts
+├── types/
+│   └── index.ts
+└── prisma/
+    └── schema.prisma
+```
+
+## Setup Instructions
+
+### 1. Install Dependencies
+
+```bash
+npm install
+```
+
+### 2. Environment Variables
+
+Create a `.env` file in the root directory:
+
+```env
+# Database (MySQL for development)
+DATABASE_URL="mysql://root:root@localhost:3306/next-auth"
+
+# For PostgreSQL (Digital Ocean, etc.)
+# DATABASE_URL="postgresql://user:password@host:5432/nextauth_db"
+
+# NextAuth
+NEXTAUTH_URL="http://localhost:3000"
+NEXTAUTH_SECRET="FEwtqQJOTyZC4YaNGUhysfIaDV9+KqcUi8ro/tEiwbo="
+```
+
+### 3. Initialize Prisma
+
+```bash
+npx prisma generate
+npx prisma db push
+```
+
+### 4. MySQL Workbench Schema (Optional - Prisma handles this)
+
+If you want to manually create the schema in MySQL Workbench:
+
+```sql
+CREATE DATABASE nextauth_db;
+USE nextauth_db;
+
+CREATE TABLE User (
+    id VARCHAR(191) PRIMARY KEY,
+    name VARCHAR(191),
+    email VARCHAR(191) UNIQUE NOT NULL,
+    password VARCHAR(191) NOT NULL,
+    emailVerified DATETIME(3),
+    image VARCHAR(191),
+    createdAt DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+    updatedAt DATETIME(3) NOT NULL
+);
+
+CREATE TABLE Account (
+    id VARCHAR(191) PRIMARY KEY,
+    userId VARCHAR(191) NOT NULL,
+    type VARCHAR(191) NOT NULL,
+    provider VARCHAR(191) NOT NULL,
+    providerAccountId VARCHAR(191) NOT NULL,
+    refresh_token TEXT,
+    access_token TEXT,
+    expires_at INT,
+    token_type VARCHAR(191),
+    scope VARCHAR(191),
+    id_token TEXT,
+    session_state VARCHAR(191),
+    UNIQUE KEY Account_provider_providerAccountId_key (provider, providerAccountId),
+    FOREIGN KEY (userId) REFERENCES User(id) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE Session (
+    id VARCHAR(191) PRIMARY KEY,
+    sessionToken VARCHAR(191) UNIQUE NOT NULL,
+    userId VARCHAR(191) NOT NULL,
+    expires DATETIME(3) NOT NULL,
+    FOREIGN KEY (userId) REFERENCES User(id) ON DELETE CASCADE ON UPDATE CASCADE
+);
+
+CREATE TABLE VerificationToken (
+    identifier VARCHAR(191) NOT NULL,
+    token VARCHAR(191) UNIQUE NOT NULL,
+    expires DATETIME(3) NOT NULL,
+    PRIMARY KEY (identifier, token)
+);
+```
+
+### 5. Run the Application
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Visit `http://localhost:3000`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Database Migration
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Switching to PostgreSQL (Digital Ocean)
 
-## Learn More
+1. Update `.env`:
+```env
+DATABASE_URL="postgresql://user:password@your-db-host:5432/nextauth_db"
+```
 
-To learn more about Next.js, take a look at the following resources:
+2. Run Prisma migration:
+```bash
+npx prisma db push
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Prisma handles the database schema automatically.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Features
 
-## Deploy on Vercel
+- Email/Password Registration
+- Email/Password Login
+- Protected Dashboard Route
+- Session Management
+- Database-agnostic (MySQL, PostgreSQL, SQLite)
+- TypeScript Support
+- Bcrypt Password Hashing
+- Modern UI with light theme and responsive design
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Routes
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `/login` - Login page
+- `/register` - Registration page
+- `/dashboard` - Protected dashboard (requires authentication)
+- `/api/auth/register` - Registration API endpoint
+- `/api/auth/[...nextauth]` - NextAuth API routes
+
+## Notes
+
+- Passwords are hashed using bcryptjs
+- Sessions are stored in the database
+- NextAuth.js v4 is used for App Router compatibility
+- Prisma ORM allows easy switching between databases
+- Modern component library with Button, Input, Card, and Header components
+
+Created by Patrick
